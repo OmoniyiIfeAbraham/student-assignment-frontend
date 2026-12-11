@@ -10,6 +10,8 @@ This frontend provides an intuitive interface for coding instructors to create a
 
 - **🏠 Home Screen** - Easy navigation between Admin and Student views
 - **👨‍💼 Admin Dashboard** - Create, edit, and delete assignments with a rich text editor
+- **🖼️ Image Attachments** - Add up to five images to each assignment
+- **📖 Consistent Markdown** - Saved admin and student views use the same renderer as the editor preview
 - **👨‍🎓 Student Views** - Personalized assignment pages for each student
 - **🎨 Modern UI** - Clean, responsive design with Tailwind CSS
 - **🔐 Secure Admin Access** - Login required for administrative functions
@@ -18,7 +20,7 @@ This frontend provides an intuitive interface for coding instructors to create a
 
 ## 🛠️ Tech Stack
 
-- **React 18** - UI library
+- **React 19** - UI library
 - **Tailwind CSS** - Utility-first CSS framework
 - **Lucide React** - Beautiful icons
 - **Fetch API** - HTTP requests to backend
@@ -101,10 +103,10 @@ src/
 
 ### API Endpoint
 
-The frontend connects to the backend at `http://localhost:5000/api`. To change this, update the `API_URL` constant in `App.js`:
+The frontend uses the deployed backend by default. To use a local backend, set `REACT_APP_API_URL=http://localhost:5000/api` in a frontend `.env` file. The API constant is in `src/Constants/File.js`.
 
 ```javascript
-const API_URL = "http://your-backend-url/api";
+REACT_APP_API_URL=http://localhost:5000/api
 ```
 
 ## 📱 Responsive Design
@@ -166,13 +168,12 @@ This is an educational project. Contributions, suggestions, and forks are welcom
 
 ## 🐛 Known Issues
 
-- No file upload capability (future enhancement)
+- Image attachments support PNG, JPEG, GIF, and WebP files up to 5 MB each
 - Single admin account only
 
 ## 🔮 Future Enhancements
 
 - [ ] Assignment submission feature
-- [ ] File upload support
 - [ ] Progress tracking
 - [ ] Email notifications
 - [ ] Search and filter

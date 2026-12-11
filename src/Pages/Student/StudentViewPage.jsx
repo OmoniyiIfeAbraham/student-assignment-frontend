@@ -1,109 +1,44 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { API_URL } from "../../Constants/File";
-import { BookOpen, Calendar } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import { ArrowLeft, BookOpen, CalendarDays } from "lucide-react";
+import AssignmentContent, { AssignmentAttachments } from "../../Components/AssignmentContent";
 import Footer from "../Footer";
 import axios from "axios";
-import MarkdownTOC from "../../Components/MarkdownTOC";
+
+const dateLabel = (date) => new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 function StudentView() {
   const { studentName } = useParams();
-  const navigate = useNavigate();
+  const name = studentName.charAt(0).toUpperCase() + studentName.slice(1);
   const [assignments, setAssignments] = useState([]);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchStudentAssignments(studentName);
+    let active = true;
+    setLoading(true);
+    setError("");
+    axios.get(`${API_URL}/assignments/${studentName}`).then((res) => {
+      if (!active) return;
+      if (res.data.Error === false) setAssignments(res.data.assignments || []);
+      else setError(res.data.Error || "Could not load assignments.");
+    }).catch((err) => {
+      if (active) setError(err.response?.data?.Error || "Could not load assignments. Please try again.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [studentName]);
 
-  const fetchStudentAssignments = async (student) => {
-    try {
-      const res = await axios.get(`${API_URL}/assignments/${student}`);
-      if (res.data.Error === false) {
-        setAssignments(res.data.assignments || []);
-      } else {
-        setError(res.data.Error || "Failed to fetch assignments");
-      }
-    } catch (err) {
-      setError(err.response?.data?.Error || "Network error. Please try again.");
-    }
-  };
-
-  const color = studentName === "harold" ? "emerald" : "purple";
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-      <nav
-        className={`bg-gradient-to-r from-indigo-900 via-purple-900 to-pink-900 text-white p-5 shadow-xl`}
-      >
-        <div className="max-w-5xl mx-auto flex justify-between items-center">
-          <h1 className="text-3xl font-bold">
-            {studentName.charAt(0).toUpperCase() + studentName.slice(1)}'s
-            Assignments
-          </h1>
-          <button
-            onClick={() => navigate("/")}
-            className={`bg-${color}-700 hover:bg-${color}-800 px-6 py-3 rounded-xl transition-all transform hover:scale-105 shadow-md font-semibold outline`}
-          >
-            Back to Home
-          </button>
-        </div>
-      </nav>
-
-      <div className="max-w-5xl mx-auto p-6">
-        {assignments.length === 0 ? (
-          <div className="bg-white rounded-3xl shadow-2xl p-16 text-center">
-            <BookOpen className="w-24 h-24 mx-auto text-gray-300 mb-6" />
-            <h2 className="text-3xl font-bold text-gray-800 mb-3">
-              No Assignments Yet
-            </h2>
-            <p className="text-gray-600 text-lg">
-              Check back later for new assignments.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-8">
-            {assignments.map((assignment) => (
-              <div
-                key={assignment._id}
-                className="bg-white rounded-3xl shadow-xl p-8 hover:shadow-2xl transition-all border border-gray-100"
-              >
-                <h3 className="text-3xl font-bold text-gray-800 mb-6">
-                  {assignment.title}
-                </h3>
-
-                <div className="flex gap-6">
-                  <div className="flex-1 prose prose-lg max-w-none text-gray-700 leading-relaxed">
-                    <ReactMarkdown>{assignment.content}</ReactMarkdown>
-                  </div>
-                  {assignment.content.length > 200 && (
-                    <div className="hidden lg:block w-64">
-                      <MarkdownTOC markdown={assignment.content} />
-                    </div>
-                  )}
-                </div>
-
-                <div className="border-t pt-6 mt-8">
-                  <div className="flex items-center gap-6 text-sm text-gray-600">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-5 h-5" />
-                      Assigned:{" "}
-                      {new Date(assignment.createdAt).toLocaleDateString()}
-                    </div>
-                    {assignment.dueDate && (
-                      <div className="flex items-center gap-2 font-bold text-orange-600">
-                        <Calendar className="w-5 h-5" />
-                        Due: {new Date(assignment.dueDate).toLocaleDateString()}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+    <div className="site-shell">
+      <header className="site-header"><Link className="brand" to="/"><span className="brand-mark"><BookOpen size={21} /></span><span>Assignment <strong>Hub</strong></span></Link><Link className="back-link" to="/"><ArrowLeft size={17} /> All spaces</Link></header>
+      <main className="student-main">
+        <section className="page-intro student-intro"><div><span className="eyebrow">Student workspace / {name}</span><h1>Learning starts here, {name}.</h1><p>Your assignments, resources, and next steps are collected below.</p></div><div className="count-badge"><strong>{assignments.length}</strong><span>{assignments.length === 1 ? "assignment" : "assignments"}</span></div></section>
+        {error && <div className="notice error" role="alert">{error}</div>}
+        <section className="assignment-section"><div className="section-topline"><div><span className="eyebrow">Your learning library</span><h2>Assignments</h2></div><span className="muted-small">Newest first</span></div>
+          {loading ? <div className="empty-state">Loading assignments…</div> : error ? null : !assignments.length ? <div className="empty-state"><BookOpen size={32} /><h3>No assignments yet</h3><p>Check back soon for your next lesson.</p></div> : <div className="assignment-list">{assignments.map((assignment, index) => <article className="assignment-card student-card" key={assignment._id}><div className="card-meta"><span className="lesson-index">Lesson {String(assignments.length - index).padStart(2, "0")}</span><span><CalendarDays size={15} /> Posted {dateLabel(assignment.createdAt)}</span>{assignment.dueDate && <span><CalendarDays size={15} /> Due {dateLabel(assignment.dueDate)}</span>}</div><h3>{assignment.title}</h3><AssignmentContent content={assignment.content} /><AssignmentAttachments attachments={assignment.attachments} /></article>)}</div>}
+        </section>
+      </main>
       <Footer />
     </div>
   );

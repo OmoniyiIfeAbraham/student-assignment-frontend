@@ -1,63 +1,31 @@
-import { BookOpen } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { ArrowRight, BookOpen, GraduationCap, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
 import Footer from "./Footer";
 
 function SelectionPage() {
-  const navigate = useNavigate();
-
   return (
-    <>
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center p-4">
-        <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl p-10 max-w-md w-full border border-white/20">
-          <div className="text-center mb-10">
-            <div className="mx-auto w-20 h-20 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full flex items-center justify-center mb-6 shadow-lg">
-              <BookOpen className="w-10 h-10 text-white" />
-            </div>
-            <h1 className="text-4xl font-bold text-gray-800">
-              Assignment Portal
-            </h1>
-            <p className="text-gray-600 mt-3 text-lg">
-              Choose your role to begin
-            </p>
+    <div className="site-shell">
+      <header className="site-header">
+        <Link className="brand" to="/"><span className="brand-mark"><BookOpen size={21} /></span><span>Assignment <strong>Hub</strong></span></Link>
+        <span className="header-note">A space for focused learning</span>
+      </header>
+      <main className="home-main">
+        <section className="home-hero">
+          <div className="eyebrow">Welcome to your classroom</div>
+          <h1>Every great lesson<br /><em>starts somewhere.</em></h1>
+          <p>Find your work, explore new ideas, and keep your learning moving forward. Choose where you would like to begin.</p>
+        </section>
+        <section className="role-section" aria-label="Choose your view">
+          <div className="section-topline"><span className="eyebrow">Explore the hub</span><span className="muted-small">Select your space</span></div>
+          <div className="role-grid">
+            <Link className="role-card" to="/student/harold"><span className="role-icon"><GraduationCap size={24} /></span><span className="role-copy"><span className="eyebrow">Student workspace</span><strong>Harold's assignments</strong><small>Open lessons and upcoming work</small></span><ArrowRight size={20} /></Link>
+            <Link className="role-card" to="/student/hera"><span className="role-icon"><GraduationCap size={24} /></span><span className="role-copy"><span className="eyebrow">Student workspace</span><strong>Hera's assignments</strong><small>Open lessons and upcoming work</small></span><ArrowRight size={20} /></Link>
+            <Link className="role-card role-card-admin" to="/admin/login"><span className="role-icon"><ShieldCheck size={23} /></span><span className="role-copy"><span className="eyebrow">Instructor workspace</span><strong>Admin dashboard</strong><small>Create and manage assignments</small></span><ArrowRight size={20} /></Link>
           </div>
-
-          <div className="space-y-4">
-            <button
-              onClick={() => navigate("/admin/login")}
-              className="w-full py-5 px-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-xl font-semibold hover:from-indigo-700 hover:to-indigo-800 transition-all transform hover:scale-105 shadow-lg"
-            >
-              Admin Login
-            </button>
-
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-white text-gray-500 font-medium">
-                  or
-                </span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => navigate("/student/harold")}
-              className="w-full py-5 px-6 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-semibold hover:from-green-700 hover:to-emerald-700 transition-all transform hover:scale-105 shadow-lg"
-            >
-              Harold's Assignments
-            </button>
-
-            <button
-              onClick={() => navigate("/student/hera")}
-              className="w-full py-5 px-6 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl font-semibold hover:from-purple-700 hover:to-pink-700 transition-all transform hover:scale-105 shadow-lg"
-            >
-              Hera's Assignments
-            </button>
-          </div>
-        </div>
-      </div>
+        </section>
+      </main>
       <Footer />
-    </>
+    </div>
   );
 }
 
