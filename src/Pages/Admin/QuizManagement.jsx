@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Plus, Trash2 } from 'lucide-react';
+import RichQuestionEditor from '../../Components/RichQuestionEditor';
 import { api, message } from '../../quizApi';
 import QuizImage from '../../Components/QuizImage';
+import QuizQuestion from '../../Components/QuizQuestion';
+import QuizExamHeader from '../../Components/QuizExamHeader';
+import AssignmentContent from '../../Components/AssignmentContent';
 import QuizAnalytics from '../../Components/QuizAnalytics';
 import NotificationCenter from '../../Components/NotificationCenter';
 import '../../quiz.css';
@@ -399,7 +403,13 @@ function StudentCreator({
 function QuizPreview({
   quiz
 }) {
-  return <details className="quiz-panel"><summary>Preview quiz</summary><h2>{quiz.title || 'Untitled quiz'}</h2><p className="preserve">{quiz.instructions}</p>{(quiz.questions || []).map((q, i) => <article className="review-question" key={q.id}><span className="eyebrow">Question {i + 1} · {q.marks} marks</span><h3 className="preserve">{q.text}</h3><QuizImage imageId={q.imageId} alt={q.imageAlt} />{q.codeSnippet && <pre className="quiz-code"><code>{q.codeSnippet}</code></pre>}{q.type === 'MCQ' ? <ol>{q.options.map(o => <li key={o.id}>{o.text}</li>)}</ol> : <p>Written response · maximum {q.maxCharacters} characters</p>}</article>)}</details>;
+  const [current, setCurrent] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const questions = quiz.questions || [];
+  const index = Math.min(current, Math.max(0, questions.length - 1));
+  const q = questions[index];
+  const answered = questions.filter(item => answers[item.id]).length;
+  return <details className="quiz-panel quiz-exam-preview"><summary>Preview student quiz view</summary><p className="field-help">This preview uses the same question layout students see during an attempt. Answers here are only for preview.</p><div className="exam-shell"><QuizExamHeader title={quiz.title} index={index} total={questions.length} remaining={(quiz.durationMinutes || 0) * 60} saveState="Preview mode" preview />{q ? <main className="exam-layout"><section className="exam-content"><QuizQuestion question={q} index={index} answer={answers[q.id]} onAnswer={value => setAnswers(currentAnswers => ({ ...currentAnswers, [q.id]: value }))} /><div className="exam-controls"><button className="button button-plain" onClick={() => setAnswers(currentAnswers => ({ ...currentAnswers, [q.id]: '' }))}>Clear answer</button><div className="exam-spacer"/><button className="button button-secondary" disabled={index === 0} onClick={() => setCurrent(index - 1)}>Previous</button><button className="button button-primary" disabled={index >= questions.length - 1} onClick={() => setCurrent(index + 1)}>Next</button><button className="button button-plain" disabled>Submit</button></div></section><aside className="exam-navigator"><h2>Questions</h2><p>{answered} of {questions.length} answered</p><div className="question-dots">{questions.map((item, position) => <button key={item.id} className={`${position === index ? 'current ' : ''}${answers[item.id] ? 'answered' : ''}`} onClick={() => setCurrent(position)} aria-label={`Preview question ${position + 1}`}>{position + 1}</button>)}</div><button className="button button-primary button-wide" disabled>Submit quiz</button></aside></main> : <div className="empty-state"><h3>Add a question to preview the student view</h3></div>}</div></details>;
 }
 function QuestionEditor({
   q,
@@ -418,9 +428,7 @@ function QuestionEditor({
           marks: q.marks,
           imageId: q.imageId,
           imageAlt: q.imageAlt
-        })}><option value="MCQ">Multiple choice</option><option value="WRITTEN">Written answer</option></select></label><label>Question text<textarea value={q.text} onChange={e => change({
-          text: e.target.value
-        })} /></label><label>Image description for accessibility<input value={q.imageAlt || ''} maxLength={300} onChange={e => change({ imageAlt: e.target.value })} /></label><div className="quiz-actions"><label className="button button-secondary upload-button">Upload question image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={e => { const file=e.target.files?.[0]; if(file) onImage(file, false); e.target.value=''; }} /></label>{q.imageId && <button type="button" className="button button-plain danger" onClick={() => onImage(null, true)}>Remove image</button>}</div><QuizImage imageId={q.imageId} alt={q.imageAlt} /><label>Code snippet (optional)<textarea className="code-answer" value={q.codeSnippet || ''} onChange={e => change({
+        })}><option value="MCQ">Multiple choice</option><option value="WRITTEN">Written answer</option></select></label><div className="quiz-question-editor"><label className="field-label" htmlFor={`question-text-${q.id}`}>Question text</label><p className="field-help">Use the visual toolbar to format text and insert tables, or switch to Markdown.</p><RichQuestionEditor id={`question-text-${q.id}`} value={q.text || ''} onChange={value => change({ text: value })} /></div><label>Image description for accessibility<input value={q.imageAlt || ''} maxLength={300} onChange={e => change({ imageAlt: e.target.value })} /></label><div className="quiz-actions"><label className="button button-secondary upload-button">Upload question image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={e => { const file=e.target.files?.[0]; if(file) onImage(file, false); e.target.value=''; }} /></label>{q.imageId && <button type="button" className="button button-plain danger" onClick={() => onImage(null, true)}>Remove image</button>}</div><QuizImage imageId={q.imageId} alt={q.imageAlt} /><label>Code snippet (optional)<textarea className="code-answer" value={q.codeSnippet || ''} onChange={e => change({
           codeSnippet: e.target.value
         })} /></label><label>Marks<input type="number" min="0.01" step="0.01" value={q.marks} onChange={e => change({
           marks: numberOrBlank(e)
@@ -511,7 +519,7 @@ function AttemptDetail({
           reason: window.prompt('Reason')
         })}>Reject recovery</button></>}</div>{a.questions.map(q => {
       const answer = a.answers?.[q.id];
-      return <article className="review-question" key={q.id}><h3>{q.text}</h3><QuizImage imageId={q.imageId} alt={q.imageAlt} /><p>Student answer: <span className="preserve">{answer?.value || 'Unanswered'}</span></p>{q.type === 'MCQ' ? <p>Correct: {q.options.find(o => o.id === q.correctOptionId)?.text} · {answer?.awardedMarks ?? 0}/{q.marks}</p> : <><p>Expected: <span className="preserve">{q.expectedAnswer}</span></p><p>Rubric: {q.rubric}</p><div className="quiz-actions"><input type="number" aria-label={`Marks for ${q.text}`} min="0" max={q.marks} step="0.01" value={marks[q.id] ?? answer?.awardedMarks ?? ''} onChange={e => setMarks({
+      return <article className="review-question" key={q.id}><div className="quiz-review-markdown"><AssignmentContent content={q.text} /></div><QuizImage imageId={q.imageId} alt={q.imageAlt} /><p>Student answer: <span className="preserve">{answer?.value || 'Unanswered'}</span></p>{q.type === 'MCQ' ? <p>Correct: {q.options.find(o => o.id === q.correctOptionId)?.text} · {answer?.awardedMarks ?? 0}/{q.marks}</p> : <><p>Expected: <span className="preserve">{q.expectedAnswer}</span></p><p>Rubric: {q.rubric}</p><div className="quiz-actions"><input type="number" aria-label={`Marks for ${q.text}`} min="0" max={q.marks} step="0.01" value={marks[q.id] ?? answer?.awardedMarks ?? ''} onChange={e => setMarks({
               ...marks,
               [q.id]: e.target.value
             })} /><input aria-label="Feedback" placeholder="Feedback" value={feedback[q.id] ?? answer?.feedback ?? ''} onChange={e => setFeedback({
