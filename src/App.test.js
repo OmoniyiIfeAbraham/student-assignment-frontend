@@ -1,8 +1,21 @@
 import { render, screen } from '@testing-library/react';
-import App from './App';
+import SelectionPage from './Pages/SelectionPage';
 
-test('renders learn react link', () => {
-  render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+jest.mock('react-router-dom', () => {
+  const React = require('react');
+  return {
+    BrowserRouter: ({ children }) => children,
+    Routes: ({ children }) => React.Children.toArray(children)[0].props.element,
+    Route: () => null,
+    Navigate: () => null,
+    Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a>,
+    useNavigate: () => () => {},
+    useParams: () => ({}),
+  };
+}, { virtual: true });
+
+test('links to student quizzes and instructor sign in', () => {
+  render(<SelectionPage />);
+  expect(screen.getByRole('link', { name: /student quizzes/i })).toHaveAttribute('href', '/student/login');
+  expect(screen.getByRole('link', { name: /admin dashboard/i })).toHaveAttribute('href', '/admin/login');
 });

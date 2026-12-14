@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { API_URL } from "../../Constants/File";
 import { ArrowRight, BookOpen, CalendarDays, ImagePlus, LogOut, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import MDEditor from "@uiw/react-md-editor";
 import AssignmentContent, { AssignmentAttachments } from "../../Components/AssignmentContent";
 import Footer from "../Footer";
-import axios from "axios";
+import { api } from '../../quizApi';
+import NotificationCenter, { disconnectPush } from '../../Components/NotificationCenter';
 
-const blankForm = { studentName: "harold", title: "", content: "", dueDate: "" };
+const blankForm = { studentId: "", studentName: "", title: "", content: "", dueDate: "" };
 const dateLabel = (date) => new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 function AdminDashboard() {
   const navigate = useNavigate();
   const [assignments, setAssignments] = useState([]);
+  const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -28,16 +29,18 @@ function AdminDashboard() {
 
   useEffect(() => {
     const activePreviews = previews.current;
-    if (localStorage.getItem("adminLoggedIn") !== "true") navigate("/admin/login");
+    if (!localStorage.getItem('adminToken')) navigate("/admin/login");
     else fetchAllAssignments();
     return () => { activePreviews.forEach((url) => URL.revokeObjectURL(url)); };
   }, [navigate]);
 
   const fetchAllAssignments = async () => {
     try {
-      const res = await axios.get(`${API_URL}/admin/assignments`);
-      if (res.data.Error === false) setAssignments(res.data.assignments || []);
-      else setError(res.data.Error || "Could not load assignments.");
+      const [res, accounts] = await Promise.all([api.get('/admin/assignments'), api.get('/auth/admin/students')]);
+      if (res.data.Error === false) {
+        setAssignments(res.data.assignments || []);
+        setStudents(accounts.data.students || []);
+      } else setError(res.data.Error || "Could not load assignments.");
     } catch (err) {
       setError(err.response?.data?.Error || "Could not load assignments. Please try again.");
     } finally { setLoading(false); }
@@ -69,7 +72,8 @@ function AdminDashboard() {
     clearPending();
     setEditingId(assignment._id);
     setFormData({
-      studentName: assignment.studentName,
+      studentId: assignment.studentId?._id || assignment.studentId || '',
+      studentName: assignment.studentName || '',
       title: assignment.title,
       content: assignment.content,
       dueDate: assignment.dueDate ? assignment.dueDate.split("T")[0] : "",
@@ -125,8 +129,8 @@ function AdminDashboard() {
     pending.forEach(({ file }) => data.append("images", file));
     try {
       const res = editingId
-        ? await axios.put(`${API_URL}/admin/assignments/${editingId}`, data)
-        : await axios.post(`${API_URL}/admin/assignments`, data);
+        ? await api.put(`/admin/assignments/${editingId}`, data)
+        : await api.post('/admin/assignments', data);
       if (res.data.Error !== false) throw new Error(res.data.Error || "Could not save assignment.");
       closeForm();
       await fetchAllAssignments();
@@ -140,7 +144,7 @@ function AdminDashboard() {
     if (!window.confirm("Delete this assignment and its images?")) return;
     setError("");
     try {
-      const res = await axios.delete(`${API_URL}/admin/assignments/${id}`);
+      const res = await api.delete(`/admin/assignments/${id}`);
       if (res.data.Error !== false) throw new Error(res.data.Error || "Could not delete assignment.");
       await fetchAllAssignments();
       setMessage("Assignment deleted.");
@@ -148,22 +152,22 @@ function AdminDashboard() {
   };
 
   const filtered = assignments.filter((assignment) =>
-    (studentFilter === "all" || assignment.studentName === studentFilter) &&
+    (studentFilter === "all" || (studentFilter.startsWith('legacy:') ? assignment.studentName === studentFilter.slice(7) && !assignment.studentId?._id : String(assignment.studentId?._id || assignment.studentId) === studentFilter)) &&
     `${assignment.title} ${assignment.content}`.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
     <div className="site-shell">
-      <header className="site-header"><Link className="brand" to="/"><span className="brand-mark"><BookOpen size={21} /></span><span>Assignment <strong>Hub</strong></span></Link><div className="header-actions"><span className="header-note">Instructor workspace</span><button className="text-button" onClick={() => { localStorage.removeItem("adminLoggedIn"); navigate("/"); }}><LogOut size={16} /> Sign out</button></div></header>
+      <header className="site-header"><Link className="brand" to="/"><span className="brand-mark"><BookOpen size={21} /></span><span>Assignment <strong>Hub</strong></span></Link><div className="header-actions"><NotificationCenter role="admin" /><Link className="text-button" to="/admin/students">Students</Link><Link className="text-button" to="/admin/quizzes">Quizzes</Link><span className="header-note">Instructor workspace</span><button className="text-button" onClick={async () => { await disconnectPush('admin'); localStorage.removeItem('adminToken'); localStorage.removeItem("adminLoggedIn"); navigate("/"); }}><LogOut size={16} /> Sign out</button></div></header>
       <main className="dashboard-main">
         <section className="page-intro"><div><span className="eyebrow">Instructor dashboard</span><h1>Teach with clarity.</h1><p>Prepare thoughtful assignments and keep every lesson in one place.</p></div><button className="button button-primary" onClick={openCreate}><Plus size={19} /> New assignment</button></section>
-        <div className="dashboard-metrics"><div><strong>{assignments.length}</strong><span>Total assignments</span></div><div><strong>{assignments.filter((item) => item.studentName === "harold").length}</strong><span>For Harold</span></div><div><strong>{assignments.filter((item) => item.studentName === "hera").length}</strong><span>For Hera</span></div></div>
+        <div className="dashboard-metrics"><div><strong>{assignments.length}</strong><span>Total assignments</span></div><div><strong>{students.length}</strong><span>Active students</span></div><div><strong>{assignments.filter(item => item.dueDate && new Date(item.dueDate) >= new Date()).length}</strong><span>Upcoming due dates</span></div></div>
         {error && <div className="notice error" role="alert">{error}</div>}
         {message && <div className="notice success" role="status">{message}</div>}
         {showForm && <section className="editor-panel" aria-label={editingId ? "Edit assignment" : "Create assignment"}>
           <div className="panel-heading"><div><span className="eyebrow">Assignment studio</span><h2>{editingId ? "Edit assignment" : "Create an assignment"}</h2></div><button className="icon-button" type="button" onClick={closeForm} aria-label="Close editor"><X size={20} /></button></div>
           <form onSubmit={handleSubmit} className="form-stack">
-            <div className="form-row"><label>Student<select value={formData.studentName} onChange={(e) => setFormData({ ...formData, studentName: e.target.value })}><option value="harold">Harold</option><option value="hera">Hera</option></select></label><label>Due date <span className="optional">optional</span><input type="date" value={formData.dueDate} onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })} /></label></div>
+            <div className="form-row"><label>Student<select required value={formData.studentId || (formData.studentName ? `legacy:${formData.studentName}` : '')} onChange={e => { const value=e.target.value; setFormData(current => value.startsWith('legacy:') ? { ...current, studentId:'', studentName:value.slice(7) } : { ...current, studentId:value, studentName:'' }); }}><option value="">Select student</option>{students.map(student => <option key={student._id} value={student._id}>{student.displayName} (@{student.username})</option>)}<option value="legacy:harold">Harold · existing legacy assignments</option><option value="legacy:hera">Hera · existing legacy assignments</option></select></label><label>Due date <span className="optional">optional</span><input type="date" value={formData.dueDate} onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })} /></label></div>
             <label>Assignment title<input type="text" placeholder="e.g. Introduction to fractions" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required /></label>
             <div><label className="field-label" htmlFor="assignment-editor">Questions and instructions</label><p className="field-help">Write in Markdown. The preview uses the same layout students will see.</p><div className="editor-wrap" data-color-mode="light"><MDEditor value={formData.content} onChange={(value) => setFormData((current) => ({ ...current, content: value || "" }))} height={420} preview="live" textareaProps={{ id: "assignment-editor", "aria-label": "Questions and instructions" }} /></div></div>
             <div className="upload-box"><div><span className="field-label">Images</span><p className="field-help">Add diagrams or reference images. PNG, JPEG, GIF, or WebP; up to 5 images, 5 MB each.</p></div><label className="button button-secondary upload-button"><ImagePlus size={18} /> Choose images<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple onChange={handleFiles} /></label></div>
@@ -171,8 +175,8 @@ function AdminDashboard() {
             <div className="form-actions"><button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Publish assignment"}<ArrowRight size={17} /></button><button className="button button-plain" type="button" onClick={closeForm}>Cancel</button></div>
           </form>
         </section>}
-        <section className="assignment-section"><div className="section-topline"><div><span className="eyebrow">Assignment archive</span><h2>All assignments</h2></div><span className="muted-small">{filtered.length} shown</span></div><div className="filter-bar"><label className="search-field"><Search size={18} /><input type="search" placeholder="Search assignments" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search assignments" /></label><select value={studentFilter} onChange={(e) => setStudentFilter(e.target.value)} aria-label="Filter by student"><option value="all">All students</option><option value="harold">Harold</option><option value="hera">Hera</option></select></div>
-          {loading ? <div className="empty-state">Loading assignments…</div> : filtered.length === 0 ? <div className="empty-state"><BookOpen size={32} /><h3>{assignments.length ? "No matching assignments" : "Your classroom is ready"}</h3><p>{assignments.length ? "Try another search or student filter." : "Create your first assignment to get started."}</p></div> : <div className="assignment-list">{filtered.map((assignment) => <article className="assignment-card" key={assignment._id}><div className="card-top"><div className="card-meta"><span className="student-pill">{assignment.studentName}</span><span><CalendarDays size={15} /> Posted {dateLabel(assignment.createdAt)}</span>{assignment.dueDate && <span><CalendarDays size={15} /> Due {dateLabel(assignment.dueDate)}</span>}</div><div className="card-actions"><button className="icon-button" onClick={() => startEdit(assignment)} aria-label={`Edit ${assignment.title}`} title="Edit"><Pencil size={18} /></button><button className="icon-button danger" onClick={() => handleDelete(assignment._id)} aria-label={`Delete ${assignment.title}`} title="Delete"><Trash2 size={18} /></button></div></div><h3>{assignment.title}</h3><AssignmentContent content={assignment.content} /><AssignmentAttachments attachments={assignment.attachments} /></article>)}</div>}
+        <section className="assignment-section"><div className="section-topline"><div><span className="eyebrow">Assignment archive</span><h2>All assignments</h2></div><span className="muted-small">{filtered.length} shown</span></div><div className="filter-bar"><label className="search-field"><Search size={18} /><input type="search" placeholder="Search assignments" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search assignments" /></label><select value={studentFilter} onChange={(e) => setStudentFilter(e.target.value)} aria-label="Filter by student"><option value="all">All students</option>{students.map(student => <option key={student._id} value={student._id}>{student.displayName}</option>)}<option value="legacy:harold">Harold · legacy</option><option value="legacy:hera">Hera · legacy</option></select></div>
+          {loading ? <div className="empty-state">Loading assignments…</div> : filtered.length === 0 ? <div className="empty-state"><BookOpen size={32} /><h3>{assignments.length ? "No matching assignments" : "Your classroom is ready"}</h3><p>{assignments.length ? "Try another search or student filter." : "Create your first assignment to get started."}</p></div> : <div className="assignment-list">{filtered.map((assignment) => <article className="assignment-card" key={assignment._id}><div className="card-top"><div className="card-meta"><span className="student-pill">{assignment.studentId?.displayName || assignment.studentName}</span><span><CalendarDays size={15} /> Posted {dateLabel(assignment.createdAt)}</span>{assignment.dueDate && <span><CalendarDays size={15} /> Due {dateLabel(assignment.dueDate)}</span>}</div><div className="card-actions"><button className="icon-button" onClick={() => startEdit(assignment)} aria-label={`Edit ${assignment.title}`} title="Edit"><Pencil size={18} /></button><button className="icon-button danger" onClick={() => handleDelete(assignment._id)} aria-label={`Delete ${assignment.title}`} title="Delete"><Trash2 size={18} /></button></div></div><h3>{assignment.title}</h3><AssignmentContent content={assignment.content} /><AssignmentAttachments attachments={assignment.attachments} /></article>)}</div>}
         </section>
       </main>
       <Footer />

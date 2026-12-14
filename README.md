@@ -1,201 +1,30 @@
-# Student Assignment System - Frontend
+# Assignment Hub frontend
 
-A modern, responsive React application for managing and viewing student coding assignments. Features separate views for administrators and students.
+React frontend for the existing assignment pages and the new quiz and assessment workflow. Administrators can build, publish, monitor, grade, release and export quizzes. Students sign in to take assigned quizzes and view released results. The existing Harold and Hera assignment pages remain available.
 
-## 🎯 Purpose
+Quiz questions support secure uploaded images with alternative text. The admin workspace includes per-question analytics, score and status charts. The notification bell shows in-app updates and lets users configure email and browser push when the backend has SMTP and VAPID settings. High scores show one of three saved celebration variants per tier, with a replay control and reduced-motion support.
 
-This frontend provides an intuitive interface for coding instructors to create and manage assignments, while giving students (Harold and Hera) a clean, distraction-free view of their assignments. Built as an educational project for teaching full-stack development to beginners.
+## Local setup
 
-## ✨ Features
+1. Install dependencies with `npm ci`.
+2. For local development, the app connects to `http://localhost:5000/api` by default. For deployment, set `REACT_APP_API_URL` to the URL of the updated backend before building; an older backend returns 404 for quiz routes.
+3. Configure and start the backend and MongoDB as described in [the backend quiz guide](../backend/QUIZ_FEATURE.md).
+4. Run `npm start`. Open the home page at `http://localhost:3000`.
 
-- **🏠 Home Screen** - Easy navigation between Admin and Student views
-- **👨‍💼 Admin Dashboard** - Create, edit, and delete assignments with a rich text editor
-- **🖼️ Image Attachments** - Add up to five images to each assignment
-- **📖 Consistent Markdown** - Saved admin and student views use the same renderer as the editor preview
-- **👨‍🎓 Student Views** - Personalized assignment pages for each student
-- **🎨 Modern UI** - Clean, responsive design with Tailwind CSS
-- **🔐 Secure Admin Access** - Login required for administrative functions
-- **📅 Due Date Tracking** - Visual indicators for assignment deadlines
-- **🎯 Student-Specific Content** - Color-coded sections for each student
+There is no default administrator password in the new setup. The backend creates the initial administrator only when `ADMIN_USERNAME` and `ADMIN_PASSWORD` are configured and that account does not already exist. Student accounts are created and managed by an administrator. Students sign in with the username and password provided by their administrator.
 
-## 🛠️ Tech Stack
+## Routes
 
-- **React 19** - UI library
-- **Tailwind CSS** - Utility-first CSS framework
-- **Lucide React** - Beautiful icons
-- **Fetch API** - HTTP requests to backend
+- `/admin/login`: administrator sign-in.
+- `/admin/dashboard`: existing assignment management.
+- `/admin/quizzes`: quiz management, question builder, monitoring, grading and results.
+- `/admin/students`: create student accounts and view their assignments, quizzes and attempt history.
+- `/student/login`: student quiz sign-in.
+- `/student/dashboard`: authenticated dashboard for assignments, quizzes and profile.
+- `/student/quizzes`: redirects to the student dashboard.
+- `/student/quizzes/:id`: quiz details and readiness.
+- `/student/quiz-attempts/:id`: exam, submission status, result and review.
 
-## 📋 Prerequisites
+## Verification
 
-- Node.js (v14 or higher)
-- npm or yarn
-- Backend server running on `http://localhost:5000`
-
-## 🚀 Installation
-
-1. Clone the repository:
-
-```bash
-git clone <repository-url>
-cd assignment-frontend
-```
-
-2. Install dependencies:
-
-```bash
-npm install
-```
-
-3. Make sure Tailwind CSS is configured (should be set up automatically):
-
-```bash
-npm install -D tailwindcss
-npx tailwindcss init
-```
-
-4. Start the development server:
-
-```bash
-npm start
-```
-
-The app will open at `http://localhost:3000`
-
-## 🎮 Usage
-
-### For Instructors (Admin):
-
-1. Click **"Admin Login"** from the home screen
-2. Enter credentials (default: `*****` / `********`)
-3. Click **"Create New Assignment"**
-4. Fill in the form:
-   - Select student (Harold or Hera)
-   - Enter assignment title
-   - Write assignment content (supports multi-line text)
-   - Optionally set a due date
-5. Click **"Create Assignment"**
-6. View, edit, or delete existing assignments from the dashboard
-
-### For Students:
-
-1. Click either **"Harold's Assignments"** or **"Hera's Assignments"**
-2. View all assigned work
-3. See assignment details, creation dates, and due dates
-4. No login required - instant access to assignments
-
-## 🎨 Color Scheme
-
-- **Admin**: Indigo theme (`bg-indigo-600`)
-- **Harold**: Green theme (`bg-green-600`)
-- **Hera**: Purple theme (`bg-purple-600`)
-
-## 📁 Project Structure
-
-```
-src/
-├── App.js          # Main component with all views
-├── index.js        # Entry point
-├── index.css       # Tailwind imports
-└── ...
-```
-
-## 🔧 Configuration
-
-### API Endpoint
-
-The frontend uses the deployed backend by default. To use a local backend, set `REACT_APP_API_URL=http://localhost:5000/api` in a frontend `.env` file. The API constant is in `src/Constants/File.js`.
-
-```javascript
-REACT_APP_API_URL=http://localhost:5000/api
-```
-
-## 📱 Responsive Design
-
-The application is fully responsive and works seamlessly on:
-
-- Desktop computers
-- Tablets
-- Mobile phones
-
-## 🎓 Learning Concepts
-
-This project teaches:
-
-- **React Hooks**: `useState`, `useEffect`
-- **Component State Management**
-- **API Integration**: Fetch requests and error handling
-- **Conditional Rendering**: Different views based on user type
-- **Form Handling**: Controlled components
-- **Styling**: Tailwind CSS utility classes
-- **UX Design**: Intuitive navigation and feedback
-
-## 📝 Available Scripts
-
-- `npm start` - Runs the app in development mode
-- `npm test` - Launches the test runner
-- `npm run build` - Builds the app for production
-- `npm run eject` - Ejects from Create React App (⚠️ irreversible)
-
-## 🚀 Deployment
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-This creates an optimized production build in the `build/` folder.
-
-### Deploy Options
-
-- **Vercel**: `vercel --prod`
-- **Netlify**: Drag and drop the `build` folder
-- **GitHub Pages**: Use `gh-pages` package
-- **Render**: Connect your GitHub repository
-
-Don't forget to update the `API_URL` to your production backend URL!
-
-## 🔐 Security Notes
-
-- Admin credentials are sent to backend for verification
-- No sensitive data is stored in frontend
-- CORS is handled by the backend
-- For production, use HTTPS and environment variables
-
-## 🤝 Contributing
-
-This is an educational project. Contributions, suggestions, and forks are welcome!
-
-## 🐛 Known Issues
-
-- Image attachments support PNG, JPEG, GIF, and WebP files up to 5 MB each
-- Single admin account only
-
-## 🔮 Future Enhancements
-
-- [ ] Assignment submission feature
-- [ ] Progress tracking
-- [ ] Email notifications
-- [ ] Search and filter
-- [ ] Multiple admin accounts
-- [ ] Student profiles
-
-## 📄 License
-
-MIT
-
-## 👨‍💻 Author
-
-Created for teaching full-stack development to beginner coding students.
-
-## 🔗 Related
-
-- [Backend Repository](link-to-backend-repo)
-
-## 📞 Support
-
-For issues or questions, please open an issue in the GitHub repository.
-
----
-
-**Happy Coding!** 🎉
+Run `npm run build` for a production bundle and `CI=true npm test -- --watch=false` for the frontend tests. Configure HTTPS for deployment. The browser uses local storage for a pending answer snapshot; the server remains authoritative for deadlines, saved answers, grading and release. See [the backend quiz guide](../backend/QUIZ_FEATURE.md) for API, recovery and operational details.

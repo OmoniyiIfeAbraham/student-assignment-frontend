@@ -10,6 +10,11 @@ import AdminLogin from "./Pages/Admin/Auth/AdminLoginPage";
 import AdminDashboard from "./Pages/Admin/AdminDashboardPage";
 import StudentView from "./Pages/Student/StudentViewPage";
 import ProtectedRoute from "./Routes/ProtectedRoute";
+import QuizManagement from './Pages/Admin/QuizManagement';
+import AdminStudents from './Pages/Admin/AdminStudents';
+import { QuizReadiness, QuizExam, AttemptStatus } from './Pages/Student/QuizStudent';
+import StudentLoginPage from './Pages/Student/StudentLoginPage';
+import StudentDashboard from './Pages/Student/StudentDashboard';
 
 function App() {
   return (
@@ -26,6 +31,17 @@ function App() {
           }
         />
         <Route path="/student/:studentName" element={<StudentView />} />
+        <Route path="/admin/quizzes" element={<ProtectedRoute><QuizManagement /></ProtectedRoute>} />
+        <Route path="/admin/quizzes/:quizId" element={<ProtectedRoute><QuizManagement /></ProtectedRoute>} />
+        <Route path="/admin/students" element={<ProtectedRoute><AdminStudents /></ProtectedRoute>} />
+        <Route path="/student/login" element={<StudentLoginPage />} />
+        <Route path="/student/dashboard" element={<StudentDashboard />} />
+        <Route path="/student/dashboard/quizzes" element={<StudentDashboard />} />
+        <Route path="/student/dashboard/profile" element={<StudentDashboard />} />
+        <Route path="/student/quizzes" element={<Navigate to="/student/dashboard/quizzes" replace />} />
+        <Route path="/student/quizzes/:quizId" element={<QuizReadiness />} />
+        <Route path="/student/exam/:attemptId" element={<QuizExam />} />
+        <Route path="/student/quiz-attempts/:attemptId" element={<AttemptStatus />} />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </Router>
