@@ -26,6 +26,7 @@ export default function StudentDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const assignmentId = searchParams.get('assignment');
   const mode = location.pathname.endsWith('/quizzes') ? 'quizzes' : location.pathname.endsWith('/profile') ? 'profile' : 'assignments';
   const requestedPage = Number(searchParams.get('page'));
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
@@ -48,14 +49,14 @@ export default function StudentDashboard() {
     setLoading(true);
     setError('');
     try {
-      const dashboardRequest = api.get('/student/dashboard', { params: { page: mode === 'assignments' ? page : 1, limit: mode === 'assignments' ? 6 : 1 } });
+      const dashboardRequest = api.get('/student/dashboard', { params: { page: mode === 'assignments' ? page : 1, limit: mode === 'assignments' ? 6 : 1, ...(mode === 'assignments' && assignmentId ? { assignment: assignmentId } : {}) } });
       const quizRequest = mode === 'quizzes' ? api.get('/student/quizzes', { params: { page, limit: 9 } }) : Promise.resolve(null);
       const [dashboard, quizResponse] = await Promise.all([dashboardRequest, quizRequest]);
       const data = dashboard.data;
       setProfile(data.profile);
       setDisplayName(data.profile.displayName);
       setEmail(data.profile.email || '');
-      setAssignments(data.assignments);
+      setAssignments(mode === 'assignments' && assignmentId ? (data.focusedAssignment ? [data.focusedAssignment] : []) : data.assignments);
       setAssignmentTotal(data.assignmentTotal);
       setQuizTotal(data.quizTotal);
       if (mode === 'quizzes') {
@@ -67,7 +68,7 @@ export default function StudentDashboard() {
       if (e.response?.status === 401) { sessionStorage.clear(); navigate('/student/login', { replace: true }); }
       else setError(message(e));
     } finally { setLoading(false); }
-  }, [navigate, mode, page]);
+  }, [navigate, mode, page, assignmentId]);
   useEffect(() => {
     if (!sessionStorage.getItem('studentToken')) navigate('/student/login', { replace: true });
     else load();
@@ -115,7 +116,7 @@ export default function StudentDashboard() {
           {loading ? <div className="empty-state">Loading {mode}…</div> : mode === 'assignments' ? <>
             <div className="student-section-heading"><div><span className="eyebrow">Your learning</span><h2>Assignments</h2><p>Choose an assignment to read its details.</p></div><span className="student-section-count">{assignmentTotal} total</span></div>
             {assignments.length ? <div className="student-assignment-layout"><div className="student-assignment-cards" aria-label="Assignments on this page">{assignments.map(a => <button key={a._id} className={`student-assignment-card${selected?._id === a._id ? ' selected' : ''}`} onClick={() => selectAssignment(a._id)} aria-pressed={selected?._id === a._id}><span className="student-assignment-meta"><span>{stamp(a.createdAt)}</span>{a.dueDate && <span>Due {stamp(a.dueDate)}</span>}</span><strong>{a.title}</strong><span className="student-assignment-excerpt">{preview(a.content) || 'Open to read this assignment.'}</span><span className="student-card-action">View assignment <ArrowRight size={15}/></span></button>)}</div><article ref={detailRef} className="student-assignment-detail" aria-live="polite"><span className="eyebrow">Assignment details</span><h3>{selected.title}</h3><div className="student-detail-meta"><span><CalendarDays size={15}/> Posted {stamp(selected.createdAt)}</span>{selected.dueDate && <span><Clock3 size={15}/> Due {stamp(selected.dueDate)}</span>}</div><AssignmentContent content={selected.content}/><AssignmentAttachments attachments={selected.attachments || []}/></article></div> : <div className="empty-state"><BookOpen size={30}/><h3>No assignments yet</h3><p>New work from your instructor will appear here.</p></div>}
-            <Pagination page={page} totalPages={totalPages} total={assignmentTotal} onChange={changePage}/>
+            {assignmentId ? <Link className="button button-secondary" to="/student/dashboard">All assignments</Link> : <Pagination page={page} totalPages={totalPages} total={assignmentTotal} onChange={changePage}/>}
           </> : mode === 'quizzes' ? <>
             <div className="student-section-heading"><div><span className="eyebrow">Assessments</span><h2>Your quizzes</h2><p>Open a quiz for instructions, attempts, and results.</p></div><span className="student-section-count">{quizTotal} total</span></div>
             {quizzes.length ? <div className="student-quizzes-grid">{quizzes.map(q => <Link className="student-quiz-page-card" to={`/student/quizzes/${q.id}`} key={q.id}><span className="quiz-status">{quizLabel(q)}</span><h3>{q.title}</h3><p>{q.description || 'Open to see the quiz details.'}</p><div className="student-quiz-facts"><span><Clock3 size={14}/> {q.durationMinutes} min</span><span><ClipboardList size={14}/> {q.questionCount} questions</span><span>{q.attemptsRemaining} attempts left</span></div><span className="student-card-action">Open quiz <ArrowRight size={15}/></span></Link>)}</div> : <div className="empty-state"><GraduationCap size={30}/><h3>No quizzes assigned</h3><p>New assessments will appear here when your instructor assigns them.</p></div>}
